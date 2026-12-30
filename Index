@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>منيو مندي ومشويات السيد</title>
+<link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f6f3ee;--ink:#231a17;--head:#5a1620;--on:#fff4dc;--gold:#b98218;--line:#d9cdbb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#191210;--ink:#f3e9dc;--head:#3d0f17;--gold:#e0ad48;--line:#43332c}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Tajawal,Tahoma,sans-serif;padding-bottom:90px}
+header{background:var(--head);color:var(--on);text-align:center;padding:36px 16px 28px;border-radius:0 0 50% 50%/0 0 28px 28px}
+h1{font:700 2.3rem/1.4 "Aref Ruqaa",serif;margin:0}
+header p{margin:6px 0 0}
+nav{position:sticky;top:0;background:var(--bg);display:flex;justify-content:center;gap:8px;padding:12px;border-bottom:1px solid var(--line)}
+nav a{color:var(--ink);text-decoration:none;border:1px solid var(--gold);border-radius:20px;padding:3px 16px}
+main{max-width:620px;margin:auto;padding:0 18px}
+h2{font:700 1.7rem "Aref Ruqaa",serif;color:var(--gold);margin:28px 0 4px}
+.item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line)}
+.item span{flex:1}
+.item img,.item i{width:56px;height:56px;border-radius:12px;object-fit:cover}
+.item i{display:grid;place-items:center;font-style:normal;font-size:30px;border:1px solid var(--line)}
+.item b{white-space:nowrap}
+[hidden]{display:none!important}
+output:empty{display:none}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;background:var(--head);color:var(--on);min-width:40px;height:40px}
+#send{position:fixed;bottom:12px;left:16px;right:16px;max-width:588px;margin:auto;height:52px;font-weight:700}
+small{display:block;text-align:center;margin:24px 0}
+</style>
+</head>
+<body>
+<header><h1>مندي ومشويات السيد</h1><p>مندي ومشاوي على الفحم</p></header>
+<nav></nav>
+<main></main>
+<section id="cart" hidden><h2>ملخص طلبك</h2><div></div><p><b></b></p></section>
+<button id="send">اطلب عبر واتساب</button>
+<script>
+// عدّل رقم المطعم والأصناف والأسعار من هنا
+const PHONE = "9647816111878";
+const MENU = {
+  "المندي": [["مندي دجاج نصف",7000],["مندي دجاج كامل",13000],["مندي لحم",15000],["مندي عائلي",30000]],
+  "المشويات": [["كباب لحم (نفر)",9000],["تكة لحم",10000],["تكة دجاج",8000],["مشاوي مشكلة",14000]],
+  "الإضافات": [["مقبلات",2000],["لبن",1000],["مشروب غازي",500]]
+};
+// الصور: ضع الصورة بجانب index.html واكتب اسمها هنا، مثل "مندي لحم": "lahm.jpg"
+const PHOTOS = {};
+const ICONS = [["دجاج","🍗"],["لحم","🍖"],["عائلي","🍛"],["كباب","🍢"],["مشاوي","🔥"],["مقبلات","🥗"],["لبن","🥛"],["غازي","🥤"]];
+const icon = n => PHOTOS[n] ? <img src="${PHOTOS[n]}" alt=""> : <i>${(ICONS.find(([k]) => n.includes(k)) || [0,"🍽"])[1]}</i>;
+const order = {}, prices = {};
+const nav = document.querySelector("nav"), main = document.querySelector("main"), send = document.getElementById("send");
+const money = n => n.toLocaleString("en-US") + " د.ع"
+Object.entries(MENU).forEach(([section, items], i) => {
+  nav.insertAdjacentHTML("beforeend", <a href="#s${i}">${section}</a>);
+  main.insertAdjacentHTML("beforeend", <h2 id="s${i}">${section}</h2>);
+  items.forEach(([name, price]) => {
+    prices[name] = price;
+    const row = document.createElement("div");
+    row.className = "item";
+    row.innerHTML = ${icon(name)}<span>${name}</span><b>${money(price)}</b><button class="minus" aria-label="أنقص ${name}" hidden>−</button><output></output><button class="plus" aria-label="أضف ${name}">+</button>;
+    const change = d => {
+      order[name] = (order[name] || 0) + d;
+      const q = order[name];
+      if (!q) delete order[name];
+      row.querySelector("output").textContent = q || "";
+      row.querySelector(".minus").hidden = !q;
+      update();
+    };
+    row.querySelector(".plus").onclick = () => change(1);
+    row.querySelector(".minus").onclick = () => change(-1);
+    main.appendChild(row);
+  });
+});
+
+const total = () => Object.entries(order).reduce((s, [n, q]) => s + prices[n] * q, 0);
+const cart = document.getElementById("cart");
+function update(){
+  const list = Object.entries(order);
+  cart.hidden = !list.length;
+  cart.querySelector("div").innerHTML = list.map(([n, q]) => <div class="item"><span>${q} × ${n}</span><b>${money(prices[n] * q)}</b></div>).join("");
+  cart.querySelector("p b").textContent = "المجموع: " + money(total());
+  send.textContent = list.length ? "أرسل الطلب عبر واتساب: " + money(total()) : "اطلب عبر واتساب";
+}
+
+send.onclick = () => {
+  if (!total()) { send.textContent = "اضغط + بجانب صنف أولاً"; return; }
+  const lines = Object.entries(order).map(([n, q]) => ${q} × ${n}).join("\n");
+  const msg = "طلب جديد:\n" + lines + "\nالمجموع: " + money(total());
+  const go = place => {
+    send.disabled = false;
+    update();
+    location.href = "https://wa.me/" + PHONE + "?text=" + encodeURIComponent(msg + "\n" + place);
+  };
+  const none = "لم يُحدد الموقع، سأرسله يدوياً";
+  if (!navigator.geolocation) return go(none);
+  send.disabled = true;
+  send.textContent = "جارٍ تحديد موقعك...";
+  navigator.geolocation.getCurrentPosition(
+    p => go(موقعي: https://maps.google.com/?q=${p.coords.latitude},${p.coords.longitude}),
+    () => go(none),
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
+};
+</script>
+</body>
+</html>
